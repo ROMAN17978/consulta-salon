@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123c35">
+  <title>Consulta de salón</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #172923;
+      background: #f3f7f5;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 1.25rem;
+    }
+
+    main {
+      width: min(100%, 34rem);
+      padding: clamp(1.25rem, 5vw, 2.5rem);
+      background: #fff;
+      border: 1px solid #dce8e2;
+      border-radius: 1.25rem;
+      box-shadow: 0 1rem 3rem rgb(18 60 53 / 9%);
+    }
+
+    .eyebrow {
+      margin: 0 0 0.4rem;
+      color: #28715f;
+      font-size: 0.8rem;
+      font-weight: 750;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.7rem, 7vw, 2.25rem);
+      line-height: 1.15;
+    }
+
+    .intro {
+      margin: 0.75rem 0 1.75rem;
+      color: #52635c;
+      line-height: 1.5;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 0.5rem;
+      font-weight: 700;
+    }
+
+    input {
+      width: 100%;
+      min-height: 3.5rem;
+      padding: 0.75rem 0.9rem;
+      border: 2px solid #91a99f;
+      border-radius: 0.7rem;
+      color: inherit;
+      background: #fff;
+      font: inherit;
+      font-size: 1.125rem;
+    }
+
+    input:focus-visible,
+    button:focus-visible {
+      outline: 3px solid #e29b2e;
+      outline-offset: 3px;
+    }
+
+    button {
+      width: 100%;
+      min-height: 3.5rem;
+      margin-top: 0.9rem;
+      padding: 0.8rem 1rem;
+      border: 0;
+      border-radius: 0.7rem;
+      color: #fff;
+      background: #155b4c;
+      font: inherit;
+      font-size: 1.05rem;
+      font-weight: 750;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #10483c;
+    }
+
+    button.secondary {
+      color: #155b4c;
+      background: #e7f1ed;
+    }
+
+    button.secondary:hover {
+      background: #d7e9e1;
+    }
+
+    #resultado {
+      margin-top: 1.5rem;
+    }
+
+    #resultado[hidden] {
+      display: none;
+    }
+
+    .card-result,
+    .not-found,
+    .empty-message {
+      padding: 1.1rem;
+      border-radius: 0.8rem;
+    }
+
+    .card-result {
+      border: 1px solid #b9d8ca;
+      background: #eff8f2;
+    }
+
+    .result-label {
+      margin: 0 0 0.35rem;
+      color: #36584b;
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .salon {
+      margin: 0 0 1.1rem;
+      color: #10483c;
+      font-size: clamp(2rem, 10vw, 3.25rem);
+      font-weight: 850;
+      line-height: 1.05;
+      overflow-wrap: anywhere;
+    }
+
+    .person-name {
+      margin: 0 0 0.85rem;
+      font-size: clamp(1.2rem, 5vw, 1.5rem);
+      font-weight: 750;
+      overflow-wrap: anywhere;
+    }
+
+    .folio-value {
+      margin: 0;
+      color: #384b43;
+      font-size: 1.05rem;
+      overflow-wrap: anywhere;
+    }
+
+    .direction {
+      margin: 1rem 0 0;
+      padding-top: 0.9rem;
+      border-top: 1px solid #c8ded2;
+      font-size: 1.1rem;
+      font-weight: 750;
+    }
+
+    .not-found,
+    .empty-message {
+      border: 1px solid #e9c58f;
+      color: #633d0a;
+      background: #fff7e9;
+      font-weight: 650;
+      line-height: 1.5;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      main {
+        animation: arrive 220ms ease-out;
+      }
+
+      @keyframes arrive {
+        from { opacity: 0; transform: translateY(0.5rem); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="eyebrow">Examen</p>
+    <h1>Consulta tu salón</h1>
+    <p class="intro">Escribe tu folio para confirmar tu nombre y saber a qué salón acudir.</p>
+
+    <form id="formulario">
+      <label for="folio">Folio</label>
+      <!-- inputmode="numeric" abre el teclado numérico; usa "text" si los folios llevan letras. -->
+      <input id="folio" name="folio" type="text" inputmode="numeric" autocomplete="off" autofocus>
+      <button type="submit">Consultar</button>
+    </form>
+
+    <section id="resultado" aria-live="polite" aria-atomic="true" hidden></section>
+  </main>
+
+  <script>
+    // ===== INICIO DATOS =====
+    const DATOS = [
+          {"folio": "11", "nombre": "Roman", "salon": "SALON 2"},
+          {"folio": "22", "nombre": "Michelle", "salon": "SALON 3"},
+          {"folio": "33", "nombre": "Gaudencio", "salon": "SALON3"}
+        ];
+    // ===== FIN DATOS =====
+
+    function normalizarFolio(str) {
+      return String(str)
+        .replace(/\s+/g, "")
+        .toUpperCase()
+        .replace(/^0+(?=.)/, "");
+    }
+
+    const formulario = document.getElementById("formulario");
+    const entradaFolio = document.getElementById("folio");
+    const resultado = document.getElementById("resultado");
+    const registrosPorFolio = new Map();
+
+    for (const registro of DATOS) {
+      registrosPorFolio.set(normalizarFolio(registro.folio), registro);
+    }
+
+    function mostrarNoEncontrado(mensaje) {
+      resultado.replaceChildren();
+      const aviso = document.createElement("p");
+      aviso.className = "not-found";
+      aviso.textContent = mensaje;
+      resultado.append(aviso);
+      agregarBotonNuevo();
+      resultado.hidden = false;
+    }
+
+    function agregarBotonNuevo() {
+      const botonNuevo = document.createElement("button");
+      botonNuevo.type = "button";
+      botonNuevo.className = "secondary";
+      botonNuevo.textContent = "Consultar otro folio";
+      botonNuevo.addEventListener("click", () => {
+        entradaFolio.value = "";
+        resultado.replaceChildren();
+        resultado.hidden = true;
+        entradaFolio.focus();
+      });
+      resultado.append(botonNuevo);
+    }
+
+    function agregarTexto(contenedor, etiqueta, valor, claseValor) {
+      const grupo = document.createElement("div");
+      const rotulo = document.createElement("p");
+      rotulo.className = "result-label";
+      rotulo.textContent = etiqueta;
+      const texto = document.createElement("p");
+      texto.className = claseValor;
+      texto.textContent = valor;
+      grupo.append(rotulo, texto);
+      contenedor.append(grupo);
+    }
+
+    formulario.addEventListener("submit", (evento) => {
+      evento.preventDefault();
+      const folioIngresado = entradaFolio.value;
+      const folioNormalizado = normalizarFolio(folioIngresado);
+
+      if (!folioNormalizado) {
+        mostrarNoEncontrado("Escribe tu folio para realizar la consulta.");
+        return;
+      }
+
+      const registro = registrosPorFolio.get(folioNormalizado);
+      if (!registro) {
+        mostrarNoEncontrado("Folio no encontrado. Verifica tu folio o acude a la mesa de apoyo.");
+        return;
+      }
+
+      resultado.replaceChildren();
+      const tarjeta = document.createElement("div");
+      tarjeta.className = "card-result";
+      agregarTexto(tarjeta, "Salón", registro.salon, "salon");
+      agregarTexto(tarjeta, "Nombre", registro.nombre, "person-name");
+      agregarTexto(tarjeta, "Folio", registro.folio, "folio-value");
+      const indicacion = document.createElement("p");
+      indicacion.className = "direction";
+      indicacion.textContent = `Acude a la fila del ${registro.salon}`;
+      tarjeta.append(indicacion);
+      resultado.append(tarjeta);
+      agregarBotonNuevo();
+      resultado.hidden = false;
+    });
+  </script>
+</body>
+</html>
